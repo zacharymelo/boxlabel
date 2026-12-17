@@ -623,6 +623,97 @@ class BoxLabel extends CommonObject
 	}
 
 	/**
+	 * Find the most recent box label for a product lot/serial.
+	 * Matches on fk_product_lot, or on product + serial number for labels
+	 * created before the lot link existed.
+	 *
+	 * @param  int    $lot_id     Product lot ID (llx_product_lot.rowid)
+	 * @param  int    $fk_product Product ID of the lot
+	 * @param  string $serial     Lot/serial number (llx_product_lot.batch)
+	 * @return int                Label ID if found, 0 if none, <0 on error
+	 */
+	public function findIdForLot($lot_id, $fk_product, $serial)
+	{
+		$sql = "SELECT rowid FROM ".MAIN_DB_PREFIX."box_label";
+		$sql .= " WHERE entity IN (".getEntity('boxlabel').")";
+		$sql .= " AND (fk_product_lot = ".((int) $lot_id);
+		if ($serial !== '' && $serial !== null) {
+			$sql .= " OR (fk_product = ".((int) $fk_product);
+			$sql .= " AND serial_number = '".$this->db->escape($serial)."')";
+		}
+		$sql .= ")";
+		$sql .= " ORDER BY rowid DESC";
+		$sql .= " LIMIT 1";
+
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			$this->error = $this->db->lasterror();
+			return -1;
+		}
+		$obj = $this->db->fetch_object($resql);
+		$this->db->free($resql);
+
+		return $obj ? (int) $obj->rowid : 0;
+	}
+
+	/**
+	 * Create a box label for an existing product lot/serial, filling MO,
+	 * batch, product info and manufacturing date the same way generateFromMo() does.
+	 *
+	 * @param  Productlot $lot  Loaded product lot
+	 * @param  User       $user User performing the action
+	 * @return int              New label ID if OK, <0 on error
+	 */
+	public function createFromLot($lot, $user)
+	{
+		require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
+
+		$product = new Product($this->db);
+		if ($product->fetch($lot->fk_product) <= 0) {
+			$this->error = 'Product not found';
+			return -1;
+		}
+
+		// Find the MO that produced this serial (most recent if several)
+		$mo_id = 0;
+		$mo_ref = '';
+		$sql = "SELECT m.rowid, m.ref";
+		$sql .= " FROM ".MAIN_DB_PREFIX."mrp_production as mp";
+		$sql .= " INNER JOIN ".MAIN_DB_PREFIX."mrp_mo as m ON m.rowid = mp.fk_mo";
+		$sql .= " WHERE mp.role = 'produced'";
+		$sql .= " AND mp.fk_product = ".((int) $lot->fk_product);
+		$sql .= " AND mp.batch = '".$this->db->escape($lot->batch)."'";
+		$sql .= " AND m.entity IN (".getEntity('mo').")";
+		$sql .= " ORDER BY mp.rowid DESC";
+		$sql .= " LIMIT 1";
+		$resql = $this->db->query($sql);
+		if ($resql) {
+			if ($obj = $this->db->fetch_object($resql)) {
+				$mo_id = (int) $obj->rowid;
+				$mo_ref = $obj->ref;
+			}
+			$this->db->free($resql);
+		}
+
+		$mfg_date = $lot->manufacturing_date;
+		if (empty($mfg_date)) {
+			$mfg_date = !empty($lot->datec) ? $lot->datec : dol_now();
+		}
+
+		$this->fk_product = $product->id;
+		$this->fk_mo = $mo_id;
+		$this->fk_product_lot = $lot->id;
+		$this->batch = $mo_ref;  // Batch = MO reference (production run identifier)
+		$this->serial_number = $lot->batch;
+		$this->product_label = $product->label;
+		$this->product_description = $product->description;
+		$this->date_manufactured = $mfg_date;
+		$this->qty_labels = 1;
+
+		return $this->create($user);
+	}
+
+	/**
 	 * Count box labels for a given MO (used for tab badge)
 	 *
 	 * @param  int         $mo_id Manufacturing Order ID

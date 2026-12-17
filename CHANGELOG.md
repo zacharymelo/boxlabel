@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0] - 2026-12-17
+
+### Added
+- **Print Box Label** button on the Lot/Serial card (`productlot_card.php`): reprints the box label for that serial as a PDF in a new tab
+- If the serial has no label yet, one is created from the lot (MO, batch, product, manufacturing date) for users with the create permission; otherwise the button is greyed out
+- New hook context `productlotcard`: disable and re-enable the module after upgrading so Dolibarr registers it
+
 ## [1.9.2] - 2026-04-21
 
 ### Fixed

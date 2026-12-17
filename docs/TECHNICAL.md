@@ -87,6 +87,17 @@ Actions:
 - **builddoc_all**: Regenerates PDFs for all labels on this MO.
 - **printall**: Generates a combined multi-page PDF (one label per page) and streams it directly to the browser for printing.
 
+### `productlot_print.php` -- Print Label from a Lot/Serial
+
+Opened by the **Print Box Label** button on the Lot/Serial card (`product/stock/productlot_card.php`), in a new tab.
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `id` | int (GET) | Product Lot ID (`llx_product_lot.rowid`) |
+| `token` | string (GET) | CSRF token |
+
+Finds the most recent label for the lot (`fk_product_lot`, or same product + `serial_number`), regenerates its PDF and streams it inline. If none exists and the user has `write`, creates one first via `createFromLot()`. Requires `boxlabel read` and `produit lire`. Errors redirect back to the lot card.
+
 ### `product_template.php` -- Per-Product Label Template Tab
 
 Displayed as a tab on Product cards.
@@ -207,6 +218,8 @@ Extends `CommonObject`. Main CRUD class for box label records.
 | `buildLabelPdf` | `($outputlangs, $modelname = ''): int` | Load PDF model and call `write_file()`. Returns 1 or -1. |
 | `generateFromMo` | `($mo_id, $user): int` | Generate BoxLabel records from MO produced lines. Deduplicates by serial. Returns count or negative on error. |
 | `countForMo` | `($mo_id, $obj = null): int` | Count labels for a given MO ID (used for tab badge). |
+| `findIdForLot` | `($lot_id, $fk_product, $serial): int` | Most recent label ID for a lot (by `fk_product_lot`, or product + serial). 0 if none, -1 on error. |
+| `createFromLot` | `($lot, $user): int` | Create a label from a `Productlot`: MO looked up from `mrp_production` (produced role), batch = MO ref, manufacturing date from the lot (fallback: lot creation date). Returns new ID or <0. |
 | `syncLinkedObjects` | `(): void` | Delete and recreate `llx_element_element` links for MO and ProductLot. |
 | `cleanupArchivedLabels` | `(): int` | Cron job method. Deletes archived labels past retention period. Gated by `BOXLABEL_AUTO_DELETE` and `BOXLABEL_RETENTION_DAYS`. |
 
@@ -220,6 +233,7 @@ Hook actions class.
 | `showLinkToObjectBlock` | `elementproperties` | Placeholder for "Link to..." dropdown (currently no-op). |
 | `formObjectOptions` | `productcard` | Injects "Auto-generate box labels" checkbox on Product cards (view and edit mode). Reads/displays current setting from `llx_boxlabel_product_auto`. |
 | `doActions` | `productcard` | Saves auto-label checkbox on Product card update. Atomic delete-then-insert into `llx_boxlabel_product_auto`. |
+| `addMoreActionsButtons` | `productlotcard` | Adds **Print Box Label** to the Lot/Serial card, linking to `productlot_print.php`. Greyed out when the lot has no label and the user lacks `write`. |
 
 ### `InterfaceBoxlabelTrigger` (`core/triggers/interface_99_modBoxlabel_BoxlabelTrigger.class.php`)
 
@@ -273,10 +287,10 @@ See [PDF Models](#pdf-models) section below.
 Defined in `modBoxlabel::__construct()`:
 
 ```php
-'hooks' => array('data' => array('elementproperties', 'mocard', 'productcard'), 'entity' => '0')
+'hooks' => array('data' => array('elementproperties', 'mocard', 'productcard', 'productlotcard'), 'entity' => '0')
 ```
 
-Contexts: **elementproperties**, **mocard**, **productcard**
+Contexts: **elementproperties**, **mocard**, **productcard**, **productlotcard**
 
 ### Hook Methods in `ActionsBoxlabel`
 
@@ -286,6 +300,7 @@ Contexts: **elementproperties**, **mocard**, **productcard**
 | `showLinkToObjectBlock` | `elementproperties` | Placeholder for linked object dropdown (no-op). |
 | `formObjectOptions` | `productcard` | Renders auto-label checkbox in view/edit mode on Product cards. |
 | `doActions` | `productcard` | Saves auto-label setting when product is updated. |
+| `addMoreActionsButtons` | `productlotcard` | Adds the **Print Box Label** button to Lot/Serial cards. |
 
 
 ---
@@ -526,6 +541,11 @@ File: `langs/en_US/boxlabel.lang`
 | `NoProducedLinesWithBatch` | No produced lines with batch/serial numbers found for this Manufacturing Order |
 | `LabelsAlreadyExist` | Labels already exist for all produced serials in this Manufacturing Order |
 | `LabelGeneratedSuccess` | Box label PDF generated successfully |
+| `PrintBoxLabel` | Print Box Label |
+| `PrintBoxLabelHelp` | Open this serial's box label as a PDF, ready to print |
+| `PrintBoxLabelCreateHelp` | No box label exists for this serial yet: one will be created, then opened as a PDF ready to print |
+| `NoBoxLabelForLot` | No box label exists for this lot/serial, and you are not allowed to create one |
+| `BoxLabelPdfNotFound` | The box label PDF could not be found after generation |
 
 ### Permissions
 
@@ -703,7 +723,7 @@ File: `core/modules/modBoxlabel.class.php`
 | Module number | 500010 |
 | Family | products |
 | Position | 90 |
-| Version | 1.7.1 |
+| Version | 1.10.0 |
 | Picto | mrp |
 | Dependencies | modProduct, modMrp, modStock |
 | Config page | `setup.php@boxlabel` |
