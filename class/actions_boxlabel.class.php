@@ -154,6 +154,51 @@ class ActionsBoxlabel
 	}
 
 	/**
+	 * Add buttons to the action bar of hooked cards.
+	 * On productlotcard: "Print Box Label" reprints (or creates and prints)
+	 * the box label for this lot/serial.
+	 *
+	 * @param  array          $parameters Hook parameters
+	 * @param  CommonObject   $object     Current object
+	 * @param  string         $action     Current action
+	 * @param  HookManager    $hookmanager Hook manager
+	 * @return int                        0=OK
+	 */
+	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
+	{
+		global $langs, $user;
+
+		if (!isModEnabled('boxlabel')) {
+			return 0;
+		}
+		if (!isset($object->element) || $object->element !== 'productlot' || empty($object->id)) {
+			return 0;
+		}
+		if (!$user->hasRight('boxlabel', 'boxlabel', 'read')) {
+			return 0;
+		}
+		if ($action == 'edit' || $action == 'presend') {
+			return 0;
+		}
+
+		$langs->load('boxlabel@boxlabel');
+		dol_include_once('/boxlabel/class/boxlabel.class.php');
+
+		$boxlabel = new BoxLabel($this->db);
+		$label_id = $boxlabel->findIdForLot($object->id, $object->fk_product, $object->batch);
+
+		if ($label_id > 0 || $user->hasRight('boxlabel', 'boxlabel', 'write')) {
+			$url = dol_buildpath('/boxlabel/productlot_print.php', 1).'?id='.((int) $object->id).'&token='.newToken();
+			$title = $label_id > 0 ? $langs->trans('PrintBoxLabelHelp') : $langs->trans('PrintBoxLabelCreateHelp');
+			print '<a class="butAction classfortooltip" href="'.$url.'" target="_blank" title="'.dol_escape_htmltag($title).'">'.$langs->trans('PrintBoxLabel').'</a>';
+		} else {
+			print '<span class="butActionRefused classfortooltip" title="'.dol_escape_htmltag($langs->trans('NoBoxLabelForLot')).'">'.$langs->trans('PrintBoxLabel').'</span>';
+		}
+
+		return 0;
+	}
+
+	/**
 	 * Handle form submissions from hooked pages.
 	 * On productcard update: save auto-label setting.
 	 *

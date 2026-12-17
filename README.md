@@ -32,6 +32,10 @@ Labels automatically pull serial and lot numbers from the MO's batch/serial prod
 
 Use the "Print All Labels" button to generate a single multi-page PDF containing every label for an MO. Send this directly to your printer for a complete production run.
 
+### Reprint from a Serial
+
+Open any Lot/Serial card (*Products > Lots/Serials*) and click **Print Box Label** to reprint that serial's box label. If the serial has no label yet, one is created on the spot (requires the create permission).
+
 ### Automation
 
 - **Auto-generate on MO production** — Labels are automatically created when an MO production is recorded, so no manual step is needed on the shop floor
@@ -82,6 +86,8 @@ After enabling the module, go to the admin setup page to configure:
 ### Printing Labels
 
 From the Box Labels tab on an MO, click **Print All Labels** to download a single PDF containing all labels for that order. This PDF is formatted for 4x6 label stock and can be sent directly to a thermal or standard printer.
+
+To reprint a single box, open the serial's Lot/Serial card and click **Print Box Label**. The label PDF opens in a new tab, regenerated with your current template and header settings.
 
 ### Setting Up Product Templates
 

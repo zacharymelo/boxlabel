@@ -37,7 +37,7 @@ class modBoxlabel extends DolibarrModules
 
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = "Generate and print 4x6 box labels with product, batch, and serial information after manufacturing";
-		$this->version = '1.9.2';
+		$this->version = '1.10.0';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'mrp';
 
@@ -46,7 +46,7 @@ class modBoxlabel extends DolibarrModules
 			'login' => 0,
 			'substitutions' => 0,
 			'menus' => 0,
-			'hooks' => array('data' => array('elementproperties', 'mocard', 'productcard'), 'entity' => '0'),
+			'hooks' => array('data' => array('elementproperties', 'mocard', 'productcard', 'productlotcard'), 'entity' => '0'),
 			'models' => 1,
 		);
 

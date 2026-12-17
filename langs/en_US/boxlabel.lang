@@ -41,6 +41,11 @@ NoLabelsForThisMO = No box labels generated for this Manufacturing Order yet
 NoProducedLinesWithBatch = No produced lines with batch/serial numbers found for this Manufacturing Order
 LabelsAlreadyExist = Labels already exist for all produced serials in this Manufacturing Order
 LabelGeneratedSuccess = Box label PDF generated successfully
+PrintBoxLabel = Print Box Label
+PrintBoxLabelHelp = Open this serial's box label as a PDF, ready to print
+PrintBoxLabelCreateHelp = No box label exists for this serial yet: one will be created, then opened as a PDF ready to print
+NoBoxLabelForLot = No box label exists for this lot/serial, and you are not allowed to create one
+BoxLabelPdfNotFound = The box label PDF could not be found after generation
 
 # Permissions
 Permission500011a = Read box labels
